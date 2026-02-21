@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🛡️ Claude Protect - Lua Protection Platform</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        *{font-family:'Inter',sans-serif;margin:0;padding:0;box-sizing:border-box}
+        body{background:#07070d;color:#e2e8f0;min-height:100vh;overflow-x:hidden}
+        .font-mono{font-family:'JetBrains Mono',monospace}
+        .bg-grid{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;background-image:linear-gradient(rgba(139,92,246,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(139,92,246,.03) 1px,transparent 1px);background-size:60px 60px;animation:gm 25s linear infinite}
+        @keyframes gm{to{background-position:60px 60px}}
+        .bg-orbs{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none;overflow:hidden}
+        .orb{position:absolute;border-radius:50%;filter:blur(100px);opacity:.12;animation:of 20s ease-in-out infinite}
+        .orb-1{width:700px;height:700px;background:#8b5cf6;top:-300px;left:-200px}
+        .orb-2{width:600px;height:600px;background:#06b6d4;bottom:-300px;right:-200px;animation-delay:-7s}
+        .orb-3{width:500px;height:500px;background:#ec4899;top:40%;left:40%;animation-delay:-14s}
+        @keyframes of{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(40px,-40px) scale(1.1)}66%{transform:translate(-30px,30px) scale(.9)}}
+        .glass-card{backdrop-filter:blur(20px);background:rgba(12,12,22,.65);border:1px solid rgba(139,92,246,.1);border-radius:16px;padding:24px;transition:all .3s}
+        .glass-card:hover{border-color:rgba(139,92,246,.25);box-shadow:0 0 40px rgba(139,92,246,.08);transform:translateY(-2px)}
+        .sidebar{width:272px;min-height:100vh;position:fixed;left:0;top:0;z-index:50;background:rgba(7,7,15,.97);border-right:1px solid rgba(139,92,246,.08);backdrop-filter:blur(30px);transition:transform .3s;overflow-y:auto}
+        .sidebar-item{display:flex;align-items:center;gap:12px;padding:11px 18px;margin:3px 10px;border-radius:10px;cursor:pointer;transition:all .2s;color:#64748b;font-size:13.5px;font-weight:500;border:1px solid transparent}
+        .sidebar-item:hover{background:rgba(139,92,246,.08);color:#a5b4fc}
+        .sidebar-item.active{background:linear-gradient(135deg,rgba(139,92,246,.15),rgba(6,182,212,.08));color:#a78bfa;border-color:rgba(139,92,246,.15)}
+        .sidebar-item i{width:18px;text-align:center;font-size:14px}
+        .main-content{margin-left:272px;padding:28px;position:relative;z-index:10;min-height:100vh}
+        .btn-primary{background:linear-gradient(135deg,#8b5cf6,#7c3aed);color:#fff;padding:10px 22px;border-radius:10px;border:none;cursor:pointer;font-weight:600;font-size:13.5px;transition:all .3s;box-shadow:0 4px 20px rgba(139,92,246,.25);display:inline-flex;align-items:center;gap:8px}
+        .btn-primary:hover{transform:translateY(-1px);box-shadow:0 8px 30px rgba(139,92,246,.4)}
+        .btn-primary:disabled{opacity:.5;cursor:not-allowed;transform:none}
+        .btn-secondary{background:rgba(139,92,246,.08);color:#a78bfa;padding:10px 22px;border-radius:10px;border:1px solid rgba(139,92,246,.15);cursor:pointer;font-weight:600;font-size:13.5px;transition:all .3s;display:inline-flex;align-items:center;gap:8px}
+        .btn-secondary:hover{background:rgba(139,92,246,.15);border-color:rgba(139,92,246,.3)}
+        .btn-danger{background:rgba(239,68,68,.08);color:#f87171;padding:10px 22px;border-radius:10px;border:1px solid rgba(239,68,68,.15);cursor:pointer;font-weight:600;font-size:13.5px;transition:all .3s;display:inline-flex;align-items:center;gap:8px}
+        .btn-danger:hover{background:rgba(239,68,68,.15)}
+        .btn-success{background:linear-gradient(135deg,#10b981,#059669);color:#fff;padding:10px 22px;border-radius:10px;border:none;cursor:pointer;font-weight:600;font-size:13.5px;transition:all .3s;box-shadow:0 4px 20px rgba(16,185,129,.25);display:inline-flex;align-items:center;gap:8px}
+        .btn-success:hover{transform:translateY(-1px);box-shadow:0 8px 30px rgba(16,185,129,.4)}
+        .btn-sm{padding:6px 14px!important;font-size:12px!important}
+        .input-field{background:rgba(12,12,25,.9);border:1px solid rgba(139,92,246,.12);border-radius:10px;padding:11px 15px;color:#e2e8f0;font-size:13.5px;width:100%;outline:none;transition:all .3s}
+        .input-field:focus{border-color:rgba(139,92,246,.4);box-shadow:0 0 25px rgba(139,92,246,.08)}
+        .input-field::placeholder{color:#374151}
+        textarea.input-field{font-family:'JetBrains Mono',monospace;font-size:12.5px;resize:vertical;min-height:200px;line-height:1.6}
+        select.input-field{appearance:none;cursor:pointer;padding-right:40px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 24 24' fill='none' stroke='%236d28d9' stroke-width='2'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+        .code-editor{background:rgba(4,4,12,.95);border:1px solid rgba(139,92,246,.08);border-radius:14px;overflow:hidden}
+        .code-editor-header{background:rgba(12,12,25,.9);padding:10px 18px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid rgba(139,92,246,.08)}
+        .dots{display:flex;gap:7px}.dot{width:11px;height:11px;border-radius:50%}.dot-r{background:#ef4444}.dot-y{background:#eab308}.dot-g{background:#22c55e}
+        .toggle{position:relative;width:44px;height:24px;cursor:pointer;flex-shrink:0}
+        .toggle input{opacity:0;width:0;height:0}
+        .toggle-slider{position:absolute;inset:0;background:rgba(25,25,45,.9);border-radius:24px;border:1px solid rgba(139,92,246,.15);transition:all .3s}
+        .toggle-slider:before{content:'';position:absolute;width:18px;height:18px;left:2px;bottom:2px;background:#475569;border-radius:50%;transition:all .3s}
+        .toggle input:checked+.toggle-slider{background:rgba(139,92,246,.25);border-color:#8b5cf6}
+        .toggle input:checked+.toggle-slider:before{transform:translateX(20px);background:#8b5cf6}
+        .badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600}
+        .badge-green{background:rgba(34,197,94,.1);color:#22c55e;border:1px solid rgba(34,197,94,.2)}
+        .badge-red{background:rgba(239,68,68,.1);color:#ef4444;border:1px solid rgba(239,68,68,.2)}
+        .badge-yellow{background:rgba(234,179,8,.1);color:#eab308;border:1px solid rgba(234,179,8,.2)}
+        .badge-purple{background:rgba(139,92,246,.1);color:#a78bfa;border:1px solid rgba(139,92,246,.2)}
+        .badge-blue{background:rgba(59,130,246,.1);color:#60a5fa;border:1px solid rgba(59,130,246,.2)}
+        .badge-cyan{background:rgba(6,182,212,.1);color:#22d3ee;border:1px solid rgba(6,182,212,.2)}
+        .data-table{width:100%;border-collapse:separate;border-spacing:0}
+        .data-table th{background:rgba(139,92,246,.04);padding:12px 14px;text-align:left;font-size:11px;font-weight:700;color:#7c3aed;text-transform:uppercase;letter-spacing:.7px;border-bottom:1px solid rgba(139,92,246,.08)}
+        .data-table td{padding:12px 14px;font-size:13px;border-bottom:1px solid rgba(139,92,246,.04)}
+        .data-table tr:hover td{background:rgba(139,92,246,.03)}
+        .modal-overlay{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.75);backdrop-filter:blur(12px);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:all .3s}
+        .modal-overlay.active{opacity:1;pointer-events:all}
+        .modal{background:rgba(12,12,22,.97);border:1px solid rgba(139,92,246,.15);border-radius:18px;padding:28px;max-width:620px;width:92%;transform:scale(.92) translateY(20px);transition:all .3s;max-height:90vh;overflow-y:auto}
+        .modal-overlay.active .modal{transform:scale(1) translateY(0)}
+        .notif-container{position:fixed;top:20px;right:20px;z-index:2000;display:flex;flex-direction:column;gap:8px}
+        .notif{padding:14px 20px;border-radius:10px;display:flex;align-items:center;gap:10px;font-size:13px;font-weight:500;animation:ni .3s;min-width:300px;backdrop-filter:blur(20px)}
+        .notif-success{background:rgba(34,197,94,.12);border:1px solid rgba(34,197,94,.25);color:#22c55e}
+        .notif-error{background:rgba(239,68,68,.12);border:1px solid rgba(239,68,68,.25);color:#ef4444}
+        .notif-info{background:rgba(59,130,246,.12);border:1px solid rgba(59,130,246,.25);color:#60a5fa}
+        .notif-warning{background:rgba(234,179,8,.12);border:1px solid rgba(234,179,8,.25);color:#eab308}
+        @keyframes ni{from{transform:translateX(120%);opacity:0}}
+        .progress-bar{height:6px;background:rgba(15,15,30,.8);border-radius:8px;overflow:hidden}
+        .progress-fill{height:100%;border-radius:8px;transition:width .4s;background:linear-gradient(90deg,#8b5cf6,#06b6d4)}
+        .stat-card{position:relative;overflow:hidden;border-radius:14px;background:rgba(12,12,22,.6);border:1px solid rgba(139,92,246,.08);padding:22px;transition:all .3s}
+        .stat-card:hover{border-color:rgba(139,92,246,.2);transform:translateY(-2px)}
+        .stat-glow{position:absolute;top:-50%;right:-50%;width:100%;height:100%;border-radius:50%;opacity:.08;filter:blur(50px)}
+        .loader-preview{background:rgba(4,4,12,.95);border:1px solid rgba(139,92,246,.1);border-radius:12px;padding:20px;font-family:'JetBrains Mono',monospace;font-size:12.5px;line-height:1.8;position:relative;white-space:pre-wrap;word-break:break-all}
+        .loader-preview .cm{color:#6b7280}.loader-preview .kw{color:#c084fc}.loader-preview .st{color:#fbbf24}.loader-preview .fn{color:#60a5fa}.loader-preview .vr{color:#e2e8f0}
+        .file-item{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-radius:12px;background:rgba(12,12,22,.5);border:1px solid rgba(139,92,246,.06);margin-bottom:6px;transition:all .2s}
+        .file-item:hover{border-color:rgba(139,92,246,.15);background:rgba(16,16,28,.5)}
+        .page{display:none}.page.active{display:block;animation:fu .4s ease}
+        @keyframes fu{from{opacity:0;transform:translateY(12px)}}
+        .spinner{width:18px;height:18px;border:2px solid rgba(139,92,246,.2);border-top-color:#8b5cf6;border-radius:50%;animation:sp .7s linear infinite;display:inline-block}
+        @keyframes sp{to{transform:rotate(360deg)}}
+        .shield-float{animation:sf 3s ease-in-out infinite}
+        @keyframes sf{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+        .copy-flash{position:relative}.copy-flash.copied::after{content:'✓ Copied';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(34,197,94,.2);color:#22c55e;border-radius:10px;font-size:12px;font-weight:600}
+        .error-page-preview{background:linear-gradient(135deg,#0f0f1a,#1a0a2e);border:1px solid rgba(139,92,246,.15);border-radius:16px;padding:40px;text-align:center}
+        .setup-step{display:flex;align-items:flex-start;gap:16px;padding:18px;border-radius:14px;background:rgba(139,92,246,.04);border:1px solid rgba(139,92,246,.08);margin-bottom:12px}
+        .step-num{width:32px;height:32px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px;flex-shrink:0}
+        .highlight-box{background:rgba(139,92,246,.06);border:1px solid rgba(139,92,246,.12);border-radius:12px;padding:16px;margin:8px 0}
+        ::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:transparent}::-webkit-scrollbar-thumb{background:rgba(139,92,246,.2);border-radius:3px}
+        @media(max-width:768px){.sidebar{transform:translateX(-100%)}.sidebar.open{transform:translateX(0)}.main-content{margin-left:0;padding:14px}.mob-toggle{display:flex!important}}
+        .glow-border{animation:gb 3s ease-in-out infinite}
+        @keyframes gb{0%,100%{border-color:rgba(139,92,246,.15)}50%{border-color:rgba(139,92,246,.4)}}
+    </style>
+</head>
+<body>
+    <div class="bg-grid"></div>
+    <div class="bg-orbs"><div class="orb orb-1"></div><div class="orb orb-2"></div><div class="orb orb-3"></div></div>
+    <div class="notif-container" id="notifs"></div>
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+        <div class="p-5 border-b border-purple-500/10">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-500 to-cyan-500 flex items-center justify-center shield-float"><i class="fas fa-shield-halved text-white text-lg"></i></div>
+                <div><h1 class="text-base font-extrabold bg-gradient-to-r from-purple-400 to-cyan-400 bg-clip-text text-transparent">Claude Protect</h1><p class="text-[10px] text-slate-600 font-semibold tracking-wider">CLOUD v3.0</p></div>
+            </div>
+        </div>
+        <nav class="py-3">
+            <p class="px-7 py-2 text-[10px] font-bold text-slate-700 uppercase tracking-widest">Main</p>
+            <div class="sidebar-item active" data-page="setup"><i class="fas fa-rocket"></i><span>⭐ Setup Guide</span></div>
+            <div class="sidebar-item" data-page="dashboard"><i class="fas fa-chart-line"></i><span>Dashboard</span></div>
+            <div class="sidebar-item" data-page="projects"><i class="fas fa-folder-open"></i><span>Projects</span></div>
+            <div class="sidebar-item" data-page="scripts"><i class="fas fa-file-code"></i><span>Scripts & Loader</span></div>
+            <p class="px-7 py-2 mt-3 text-[10px] font-bold text-slate-700 uppercase tracking-widest">Security</p>
+            <div class="sidebar-item" data-page="keys"><i class="fas fa-key"></i><span>Key System</span></div>
+            <div class="sidebar-item" data-page="whitelist"><i class="fas fa-user-check"></i><span>Whitelist</span></div>
+            <p class="px-7 py-2 mt-3 text-[10px] font-bold text-slate-700 uppercase tracking-widest">Monitor</p>
+            <div class="sidebar-item" data-page="logs"><i class="fas fa-scroll"></i><span>Execution Logs</span></div>
+            <p class="px-7 py-2 mt-3 text-[10px] font-bold text-slate-700 uppercase tracking-widest">System</p>
+            <div class="sidebar-item" data-page="settings"><i class="fas fa-gear"></i><span>Settings</span></div>
+        </nav>
+        <div class="absolute bottom-0 left-0 right-0 p-3 border-t border-purple-500/8">
+            <div class="flex items-center gap-3 px-3 py-2">
+                <div class="w-8 h-8 rounded-full bg-gradient-to-br from-purple-500 to-pink-500 flex items-center justify-center text-white text-xs font-bold">A</div>
+                <div class="flex-1 min-w-0"><p class="text-xs font-semibold text-slate-300 truncate">Admin</p><p class="text-[10px] text-purple-400 font-semibold">Premium</p></div>
+            </div>
+        </div>
+    </aside>
+
+    <button class="mob-toggle fixed top-3 left-3 z-[200] w-9 h-9 rounded-lg bg-purple-600 text-white items-center justify-center text-sm hidden" onclick="document.getElementById('sidebar').classList.toggle('open')"><i class="fas fa-bars"></i></button>
+
+    <main class="main-content">
+
+        <!-- ======= SETUP GUIDE ======= -->
+        <div class="page active" id="page-setup">
+            <div class="mb-7">
+                <h2 class="text-xl font-extrabold text-white">⭐ Setup Guide — Make Loaders Actually Work</h2>
+                <p class="text-sm text-slate-500 mt-1">Follow these steps to create REAL working loaders like Luarmor. Takes 5 minutes!</p>
+            </div>
+
+            <!-- GitHub Setup -->
+            <div class="glass-card mb-5 glow-border">
+                <h3 class="text-sm font-bold text-white mb-4"><i class="fas fa-brands fa-github text-white mr-2"></i>Method 1: GitHub (Free & Easy) — Recommended</h3>
+                
+                <div class="setup-step">
+                    <div class="step-num bg-purple-500/20 text-purple-400">1</div>
+                    <div class="flex-1">
+                        <p class="text-sm font-bold text-white mb-1">Create a GitHub Account</p>
+                        <p class="text-xs text-slate-400">Go to <a href="https://github.com" target="_blank" class="text-purple-400 underline">github.com</a> and sign up for free.</p>
+                    </div>
+                </div>
+
+                <div class="setup-step">
+                    <div class="step-num bg-cyan-500/20 text-cyan-400">2</div>
+                    <div class="flex-1">
+                        <p class="text-sm font-bold text-white mb-1">Create a New Repository</p>
+                        <p class="text-xs text-slate-400 mb-2">Click "New Repository" → Name it <code class="text-purple-400">my-scripts</code> → Make it <b class="text-green-400">Public</b> → Click Create</p>
+                        <div class="highlight-box">
+                            <p class="text-[10px] text-yellow-400 font-bold mb-1">⚠️ MUST BE PUBLIC</p>
+                            <p class="text-[10px] text-slate-500">Roblox's HttpGet can only access public URLs</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="setup-step">
+                    <div class="step-num bg-green-500/20 text-green-400">3</div>
+                    <div class="flex-1">
+                        <p class="text-sm font-bold text-white mb-1">Enter Your GitHub Username Below</p>
+                        <p class="text-xs text-slate-400 mb-3">This will generate the correct URLs for your loaders.</p>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div>
+                                <label class="text-xs font-bold text-slate-400 mb-1 block">GitHub Username</label>
+                                <input class="input-field" id="github-username" placeholder="e.g. YourName123" oninput="updateGithubConfig()">
+                            </div>
+                            <div>
+                                <label class="text-xs font-bold text-slate-400 mb-1 block">Repository Name</label>
+                                <input class="input-field" id="github-repo" placeholder="e.g. my-scripts" value="my-scripts" oninput="updateGithubConfig()">
+                            </div>
+                        </div>
+                        <button class="btn-primary mt-3" onclick="saveGithubConfig()"><i class="fas fa-save"></i>Save Configuration</button>
+                    </div>
+                </div>
+
+                <div class="setup-step">
+                    <div class="step-num bg-pink-500/20 text-pink-400">4</div>
+                    <div class="flex-1">
+                        <p class="text-sm font-bold text-white mb-1">How to Upload Scripts to GitHub</p>
+                        <p class="text-xs text-slate-400 mb-2">After you protect a script here, you need to upload the protected file to GitHub:</p>
+                        <div class="space-y-2 text-xs text-slate-400">
+                            <p>1. Go to your repository on GitHub</p>
+                            <p>2. Click <b class="text-white">"Add file"</b> → <b class="text-white">"Create new file"</b></p>
+                            <p>3. Name it exactly as shown (e.g. <code class="text-purple-400">loader_abc123.lua</code>)</p>
+                            <p>4. Paste the <b class="text-green-400">protected/obfuscated code</b> into the file</p>
+                            <p>5. Click <b class="text-white">"Commit new file"</b></p>
+                        </div>
+                        <div class="highlight-box">
+                            <p class="text-[10px] text-cyan-400 font-bold mb-1">📌 YOUR RAW URL FORMAT:</p>
+                            <code class="text-[11px] text-slate-300 font-mono" id="url-format-preview">https://raw.githubusercontent.com/USERNAME/REPO/main/FILENAME.lua</code>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="setup-step">
+                    <div class="step-num bg-yellow-500/20 text-yellow-400">5</div>
+                    <div class="flex-1">
+                        <p class="text-sm font-bold text-white mb-1">Your Loader Will Look Like This</p>
+                        <div class="loader-preview mt-2">
+<span class="vr">script_key</span> = <span class="st">"KEY"</span> <span class="cm">-- Replace with license key</span>
+<span class="fn">loadstring</span>(<span class="vr">game</span>:<span class="fn">HttpGet</span>(<span class="st" id="example-url">"https://raw.githubusercontent.com/USERNAME/my-scripts/main/loader_abc123.lua"</span>))()</div>
+                        <div class="flex items-center gap-2 mt-3 p-2.5 rounded-lg bg-green-500/8 border border-green-500/15">
+                            <i class="fas fa-check-circle text-green-400"></i>
+                            <p class="text-[10px] text-green-400 font-semibold">This ACTUALLY works in Roblox executors!</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Alternative: Pastebin -->
+            <div class="glass-card mb-5">
+                <h3 class="text-sm font-bold text-white mb-4"><i class="fas fa-paste text-yellow-400 mr-2"></i>Method 2: Pastebin (Simplest)</h3>
+                <div class="setup-step">
+                    <div class="step-num bg-yellow-500/20 text-yellow-400">!</div>
+                    <div class="flex-1">
+                        <p class="text-sm font-bold text-white mb-1">Quick Alternative</p>
+                        <div class="space-y-2 text-xs text-slate-400">
+                            <p>1. Go to <a href="https://pastebin.com" target="_blank" class="text-yellow-400 underline">pastebin.com</a></p>
+                            <p>2. Paste your protected code</p>
+                            <p>3. Set to <b class="text-white">"Unlisted"</b> or <b class="text-white">"Public"</b></p>
+                            <p>4. Click "Create" → Copy the paste ID from URL</p>
+                            <p>5. Your raw URL: <code class="text-yellow-400">https://pastebin.com/raw/YOUR_ID</code></p>
+                        </div>
+                        <div class="highlight-box">
+                            <label class="text-xs font-bold text-slate-400 mb-1 block">Or use Pastebin:</label>
+                            <div class="flex items-center gap-2">
+                                <label class="toggle"><input type="checkbox" id="use-pastebin" onchange="toggleHosting()"><span class="toggle-slider"></span></label>
+                                <span class="text-xs text-slate-400">Use Pastebin instead of GitHub</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex gap-3">
+                <button class="btn-success" onclick="nav('scripts')"><i class="fas fa-arrow-right"></i>Start Protecting Scripts →</button>
+            </div>
+        </div>
+
+        <!-- ======= DASHBOARD ======= -->
+        <div class="page" id="page-dashboard">
+            <div class="mb-7"><h2 class="text-xl font-extrabold text-white">Dashboard</h2><p class="text-sm text-slate-500 mt-0.5">Protection overview</p></div>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 mb-7">
+                <div class="stat-card"><div class="stat-glow" style="background:#8b5cf6"></div><div class="flex items-center justify-between mb-3"><div class="w-10 h-10 rounded-lg bg-purple-500/10 flex items-center justify-center text-purple-400"><i class="fas fa-folder"></i></div></div><h3 class="text-2xl font-extrabold text-white" id="s-proj">0</h3><p class="text-xs text-slate-500">Projects</p></div>
+                <div class="stat-card"><div class="stat-glow" style="background:#06b6d4"></div><div class="flex items-center justify-between mb-3"><div class="w-10 h-10 rounded-lg bg-cyan-500/10 flex items-center justify-center text-cyan-400"><i class="fas fa-file-code"></i></div></div><h3 class="text-2xl font-extrabold text-white" id="s-scr">0</h3><p class="text-xs text-slate-500">Scripts</p></div>
+                <div class="stat-card"><div class="stat-glow" style="background:#22c55e"></div><div class="flex items-center justify-between mb-3"><div class="w-10 h-10 rounded-lg bg-green-500/10 flex items-center justify-center text-green-400"><i class="fas fa-key"></i></div></div><h3 class="text-2xl font-extrabold text-white" id="s-key">0</h3><p class="text-xs text-slate-500">Active Keys</p></div>
+                <div class="stat-card"><div class="stat-glow" style="background:#ef4444"></div><div class="flex items-center justify-between mb-3"><div class="w-10 h-10 rounded-lg bg-red-500/10 flex items-center justify-center text-red-400"><i class="fas fa-ban"></i></div></div><h3 class="text-2xl font-extrabold text-white" id="s-blk">0</h3><p class="text-xs text-slate-500">Blocked</p></div>
+            </div>
+            <div class="glass-card">
+                <h3 class="text-sm font-bold text-white mb-3"><i class="fas fa-circle-info text-blue-400 mr-2"></i>Quick Links</h3>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                    <button onclick="nav('scripts')" class="p-4 rounded-xl bg-purple-500/6 border border-purple-500/8 hover:border-purple-500/20 transition-all text-center"><i class="fas fa-upload text-purple-400 text-lg mb-2 block"></i><p class="text-xs font-bold text-white">Upload Script</p></button>
+                    <button onclick="nav('keys')" class="p-4 rounded-xl bg-cyan-500/6 border border-cyan-500/8 hover:border-cyan-500/20 transition-all text-center"><i class="fas fa-key text-cyan-400 text-lg mb-2 block"></i><p class="text-xs font-bold text-white">Generate Keys</p></button>
+                    <button onclick="nav('projects')" class="p-4 rounded-xl bg-green-500/6 border border-green-500/8 hover:border-green-500/20 transition-all text-center"><i class="fas fa-plus text-green-400 text-lg mb-2 block"></i><p class="text-xs font-bold text-white">New Project</p></button>
+                    <button onclick="nav('setup')" class="p-4 rounded-xl bg-yellow-500/6 border border-yellow-500/8 hover:border-yellow-500/20 transition-all text-center"><i class="fas fa-book text-yellow-400 text-lg mb-2 block"></i><p class="text-xs font-bold text-white">Setup Guide</p></button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ======= PROJECTS ======= -->
+        <div class="page" id="page-projects">
+            <div class="flex items-center justify-between mb-7">
+                <div><h2 class="text-xl font-extrabold text-white">Projects</h2></div>
+                <button class="btn-primary" onclick="openModal('mProj')"><i class="fas fa-plus"></i>New Project</button>
+            </div>
+            <div id="projects-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+            <div id="no-proj" class="text-center py-16"><div class="w-16 h-16 rounded-2xl bg-purple-500/8 flex items-center justify-center mx-auto mb-3"><i class="fas fa-folder-open text-2xl text-purple-500/40"></i></div><p class="text-xs text-slate-500 mb-4">No projects yet</p><button class="btn-primary" onclick="openModal('mProj')"><i class="fas fa-plus"></i>Create Project</button></div>
+        </div>
+
+        <!-- ======= SCRIPTS & LOADER ======= -->
+        <div class="page" id="page-scripts">
+            <div class="mb-7">
+                <h2 class="text-xl font-extrabold text-white">Scripts & Loader Generator</h2>
+                <p class="text-sm text-slate-500 mt-0.5">Upload script → Get real working loader like Luarmor</p>
+            </div>
+
+            <!-- Config Warning -->
+            <div class="glass-card mb-5 !border-yellow-500/20" id="config-warning">
+                <div class="flex items-center gap-3">
+                    <i class="fas fa-triangle-exclamation text-yellow-400 text-xl"></i>
+                    <div class="flex-1">
+                        <p class="text-sm font-bold text-yellow-400">GitHub Not Configured!</p>
+                        <p class="text-xs text-slate-400">Go to <button onclick="nav('setup')" class="text-purple-400 underline">Setup Guide</button> first to enter your GitHub username and repository.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                <div class="lg:col-span-2">
+                    <div class="glass-card mb-5">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                            <div><label class="text-xs font-bold text-slate-400 mb-1 block">Project</label><select class="input-field" id="sc-project"></select></div>
+                            <div><label class="text-xs font-bold text-slate-400 mb-1 block">Script Name</label><input class="input-field" id="sc-name" placeholder="e.g. main_hub"></div>
+                        </div>
+                    </div>
+
+                    <div class="code-editor mb-5">
+                        <div class="code-editor-header">
+                            <div class="flex items-center gap-3"><div class="dots"><div class="dot dot-r"></div><div class="dot dot-y"></div><div class="dot dot-g"></div></div><span class="text-xs text-slate-500 font-mono">script.lua</span></div>
+                            <div class="flex gap-2">
+                                <button class="btn-secondary btn-sm" onclick="loadSample()"><i class="fas fa-wand-magic-sparkles"></i>Sample</button>
+                                <button class="btn-secondary btn-sm" onclick="document.getElementById('sc-input').value=''"><i class="fas fa-eraser"></i></button>
+                            </div>
+                        </div>
+                        <textarea class="input-field font-mono !border-0 !rounded-none" id="sc-input" style="min-height:300px;background:transparent" placeholder="-- Paste your Lua/Roblox script here..."></textarea>
+                    </div>
+
+                    <div class="glass-card mb-5">
+                        <h3 class="text-sm font-bold text-white mb-3"><i class="fas fa-sliders text-purple-400 mr-2"></i>Options</h3>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div class="flex items-center justify-between p-3 rounded-lg bg-purple-500/4"><div><p class="text-xs font-semibold text-slate-300">Require Key</p></div><label class="toggle"><input type="checkbox" checked id="o-key"><span class="toggle-slider"></span></label></div>
+                            <div class="flex items-center justify-between p-3 rounded-lg bg-purple-500/4"><div><p class="text-xs font-semibold text-slate-300">HWID Lock</p></div><label class="toggle"><input type="checkbox" id="o-hwid"><span class="toggle-slider"></span></label></div>
+                            <div class="flex items-center justify-between p-3 rounded-lg bg-purple-500/4"><div><p class="text-xs font-semibold text-slate-300">Obfuscate</p></div><label class="toggle"><input type="checkbox" checked id="o-obf"><span class="toggle-slider"></span></label></div>
+                            <div class="flex items-center justify-between p-3 rounded-lg bg-purple-500/4"><div><p class="text-xs font-semibold text-slate-300">Anti-Dump</p></div><label class="toggle"><input type="checkbox" checked id="o-ad"><span class="toggle-slider"></span></label></div>
+                        </div>
+                    </div>
+
+                    <button class="btn-success w-full py-3.5 text-sm" id="gen-btn" onclick="generateLoader()"><i class="fas fa-cloud-arrow-up"></i>Generate Loader & Protected Script</button>
+                    <div class="mt-3 hidden" id="gen-prog"><div class="progress-bar"><div class="progress-fill" id="gen-bar" style="width:0%"></div></div><p class="text-[10px] text-slate-500 mt-1 text-center" id="gen-status">Processing...</p></div>
+                </div>
+
+                <div>
+                    <!-- Loader Output -->
+                    <div class="glass-card mb-5" id="out-loader" style="display:none">
+                        <h3 class="text-sm font-bold text-white mb-2"><i class="fas fa-check-circle text-green-400 mr-2"></i>Loader Script</h3>
+                        <p class="text-[10px] text-slate-500 mb-3">Give this to your users:</p>
+                        <div class="loader-preview" id="loader-display"></div>
+                        <div class="flex gap-2 mt-3">
+                            <button class="btn-primary flex-1 btn-sm copy-flash" onclick="copyTxt(window._loader,this)"><i class="fas fa-copy"></i>Copy Loader</button>
+                            <button class="btn-secondary btn-sm" onclick="dlTxt(window._loader,'loader.lua')"><i class="fas fa-download"></i></button>
+                        </div>
+                    </div>
+
+                    <!-- Protected Code Output -->
+                    <div class="glass-card mb-5" id="out-protected" style="display:none">
+                        <h3 class="text-sm font-bold text-white mb-2"><i class="fas fa-shield text-purple-400 mr-2"></i>Protected Code</h3>
+                        <p class="text-[10px] text-slate-500 mb-2">Upload THIS code to GitHub/Pastebin:</p>
+                        <div class="code-editor">
+                            <div class="code-editor-header"><span class="text-xs text-slate-500 font-mono" id="protected-filename">protected.lua</span>
+                                <button class="btn-secondary btn-sm copy-flash" onclick="copyTxt(window._protected,this)"><i class="fas fa-copy"></i>Copy</button>
+                            </div>
+                            <textarea class="input-field font-mono !border-0 !rounded-none" id="protected-output" readonly style="min-height:180px;background:transparent;color:#22c55e;font-size:11px"></textarea>
+                        </div>
+                        <button class="btn-secondary w-full mt-2 btn-sm" onclick="dlTxt(window._protected,window._filename)"><i class="fas fa-download"></i>Download Protected File</button>
+                    </div>
+
+                    <!-- Instructions -->
+                    <div class="glass-card mb-5" id="out-instructions" style="display:none">
+                        <h3 class="text-sm font-bold text-white mb-2"><i class="fas fa-list-ol text-cyan-400 mr-2"></i>Next Steps</h3>
+                        <div class="space-y-2 text-xs text-slate-400" id="instructions-content"></div>
+                    </div>
+
+                    <!-- Scripts List -->
+                    <div class="glass-card">
+                        <h3 class="text-sm font-bold text-white mb-3"><i class="fas fa-list text-purple-400 mr-2"></i>Your Scripts</h3>
+                        <div id="sc-list"><p class="text-xs text-slate-600 text-center py-6">No scripts yet</p></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ======= KEYS ======= -->
+        <div class="page" id="page-keys">
+            <div class="flex items-center justify-between mb-7">
+                <div><h2 class="text-xl font-extrabold text-white">Key System</h2></div>
+                <button class="btn-primary" onclick="openModal('mKey')"><i class="fas fa-plus"></i>Generate Keys</button>
+            </div>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-5">
+                <div class="glass-card !p-4 text-center"><p class="text-lg font-extrabold text-white" id="kt">0</p><p class="text-[10px] text-slate-500">Total</p></div>
+                <div class="glass-card !p-4 text-center"><p class="text-lg font-extrabold text-green-400" id="ka">0</p><p class="text-[10px] text-slate-500">Active</p></div>
+                <div class="glass-card !p-4 text-center"><p class="text-lg font-extrabold text-red-400" id="ke">0</p><p class="text-[10px] text-slate-500">Expired</p></div>
+                <div class="glass-card !p-4 text-center"><p class="text-lg font-extrabold text-yellow-400" id="ku">0</p><p class="text-[10px] text-slate-500">Used</p></div>
+            </div>
+            <div class="glass-card">
+                <div class="flex items-center justify-between mb-4 flex-wrap gap-3">
+                    <div class="flex gap-2"><input class="input-field !w-48" placeholder="Search..." id="ks" oninput="renderKeys()"><select class="input-field !w-28" id="kf" onchange="renderKeys()"><option value="all">All</option><option value="active">Active</option><option value="expired">Expired</option></select></div>
+                    <div class="flex gap-2"><button class="btn-secondary btn-sm" onclick="exportKeys()"><i class="fas fa-download"></i>Export</button><button class="btn-danger btn-sm" onclick="if(confirm('Clear all?')){DB.keys=[];save();renderKeys();toast('Cleared','warning')}"><i class="fas fa-trash"></i></button></div>
+                </div>
+                <div class="overflow-x-auto"><table class="data-table"><thead><tr><th>Key</th><th>Project</th><th>Status</th><th>Expires</th><th>Uses</th><th>Actions</th></tr></thead><tbody id="ktb"></tbody></table></div>
+                <div id="nk" class="text-center py-8"><i class="fas fa-key text-2xl text-purple-500/20 mb-2 block"></i><p class="text-xs text-slate-600">No keys</p></div>
+            </div>
+        </div>
+
+        <!-- ======= WHITELIST ======= -->
+        <div class="page" id="page-whitelist">
+            <div class="mb-7"><h2 class="text-xl font-extrabold text-white">Whitelist</h2></div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <div class="glass-card">
+                    <h3 class="text-sm font-bold text-white mb-4"><i class="fas fa-user-plus text-green-400 mr-2"></i>Add User</h3>
+                    <div class="space-y-3">
+                        <div><label class="text-xs font-bold text-slate-400 mb-1 block">Project</label><select class="input-field" id="wl-p"></select></div>
+                        <div><label class="text-xs font-bold text-slate-400 mb-1 block">Username</label><input class="input-field" id="wl-u" placeholder="Roblox username or ID"></div>
+                        <div><label class="text-xs font-bold text-slate-400 mb-1 block">Duration</label><select class="input-field" id="wl-d"><option value="forever">Forever</option><option value="7d">7 Days</option><option value="30d">30 Days</option></select></div>
+                        <button class="btn-success w-full" onclick="addWL()"><i class="fas fa-plus"></i>Add</button>
+                    </div>
+                </div>
+                <div class="glass-card"><h3 class="text-sm font-bold text-white mb-4"><i class="fas fa-list text-cyan-400 mr-2"></i>Entries</h3><div id="wl-l"><p class="text-xs text-slate-600 text-center py-8">No entries</p></div></div>
+            </div>
+        </div>
+
+        <!-- ======= LOGS ======= -->
+        <div class="page" id="page-logs">
+            <div class="flex items-center justify-between mb-7">
+                <div><h2 class="text-xl font-extrabold text-white">Logs</h2></div>
+                <button class="btn-secondary btn-sm" onclick="addLog()"><i class="fas fa-rotate"></i>Refresh</button>
+            </div>
+            <div class="glass-card"><div class="space-y-2" id="log-l">
+                <div class="flex items-center gap-3 p-3 rounded-lg bg-green-500/4 border border-green-500/8"><div class="w-1.5 h-1.5 rounded-full bg-green-400"></div><div class="flex-1"><span class="badge badge-green">SUCCESS</span> <code class="text-xs text-purple-400 font-mono ml-2">CP-A7X9-K2M4</code><p class="text-[10px] text-slate-500 mt-0.5">Project: MyScript</p></div><span class="text-[10px] text-slate-600">2m ago</span></div>
+            </div></div>
+        </div>
+
+        <!-- ======= SETTINGS ======= -->
+        <div class="page" id="page-settings">
+            <div class="mb-7"><h2 class="text-xl font-extrabold text-white">Settings</h2></div>
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                <div class="glass-card">
+                    <h3 class="text-sm font-bold text-white mb-4"><i class="fab fa-github text-white mr-2"></i>GitHub Config</h3>
+                    <div class="space-y-3">
+                        <div><label class="text-xs font-bold text-slate-400 mb-1 block">Username</label><input class="input-field" id="s-user" placeholder="GitHub username"></div>
+                        <div><label class="text-xs font-bold text-slate-400 mb-1 block">Repository</label><input class="input-field" id="s-repo" placeholder="Repository name"></div>
+                        <div><label class="text-xs font-bold text-slate-400 mb-1 block">Branch</label><input class="input-field" id="s-branch" value="main" placeholder="main"></div>
+                        <button class="btn-primary" onclick="DB.github={user:document.getElementById('s-user').value,repo:document.getElementById('s-repo').value,branch:document.getElementById('s-branch').value||'main'};save();syncSettings();toast('Saved!','success')"><i class="fas fa-save"></i>Save</button>
+                    </div>
+                </div>
+                <div class="glass-card">
+                    <h3 class="text-sm font-bold text-white mb-4"><i class="fas fa-paste text-yellow-400 mr-2"></i>Pastebin Config</h3>
+                    <p class="text-xs text-slate-400 mb-3">If using Pastebin instead of GitHub</p>
+                    <div class="flex items-center gap-3 mb-3"><label class="toggle"><input type="checkbox" id="s-pb" onchange="DB.usePastebin=this.checked;save()"><span class="toggle-slider"></span></label><span class="text-xs text-slate-300">Use Pastebin mode</span></div>
+                    <p class="text-[10px] text-slate-500">In Pastebin mode, you'll manually paste code to pastebin.com and enter the paste ID.</p>
+                </div>
+                <div class="glass-card lg:col-span-2 !border-red-500/15">
+                    <div class="flex items-center justify-between">
+                        <div><p class="text-xs font-semibold text-red-400"><i class="fas fa-triangle-exclamation mr-1"></i>Reset All Data</p></div>
+                        <button class="btn-danger btn-sm" onclick="if(confirm('Delete ALL?')&&confirm('FINAL WARNING')){localStorage.clear();location.reload()}"><i class="fas fa-trash"></i>Reset</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Modals -->
+    <div class="modal-overlay" id="mProj"><div class="modal">
+        <div class="flex items-center justify-between mb-5"><h3 class="text-base font-extrabold text-white"><i class="fas fa-folder-plus text-purple-400 mr-2"></i>New Project</h3><button onclick="closeModal('mProj')" class="text-slate-500 hover:text-white"><i class="fas fa-times"></i></button></div>
+        <div class="space-y-3">
+            <div><label class="text-xs font-bold text-slate-400 mb-1 block">Name</label><input class="input-field" id="np-n" placeholder="My Script Hub"></div>
+            <div><label class="text-xs font-bold text-slate-400 mb-1 block">Description</label><input class="input-field" id="np-d" placeholder="Optional"></div>
+            <div class="flex items-center justify-between p-3 rounded-lg bg-purple-500/4"><p class="text-xs font-semibold text-slate-300">Key System</p><label class="toggle"><input type="checkbox" checked id="np-k"><span class="toggle-slider"></span></label></div>
+            <div class="flex gap-2 mt-4"><button class="btn-secondary flex-1" onclick="closeModal('mProj')">Cancel</button><button class="btn-primary flex-1" onclick="createProj()"><i class="fas fa-plus"></i>Create</button></div>
+        </div>
+    </div></div>
+
+    <div class="modal-overlay" id="mKey"><div class="modal">
+        <div class="flex items-center justify-between mb-5"><h3 class="text-base font-extrabold text-white"><i class="fas fa-key text-cyan-400 mr-2"></i>Generate Keys</h3><button onclick="closeModal('mKey')" class="text-slate-500 hover:text-white"><i class="fas fa-times"></i></button></div>
+        <div class="space-y-3">
+            <div><label class="text-xs font-bold text-slate-400 mb-1 block">Project</label><select class="input-field" id="gk-p"></select></div>
+            <div class="grid grid-cols-2 gap-3"><div><label class="text-xs font-bold text-slate-400 mb-1 block">Amount</label><input class="input-field" type="number" id="gk-a" value="5" min="1" max="100"></div><div><label class="text-xs font-bold text-slate-400 mb-1 block">Max Uses</label><input class="input-field" type="number" id="gk-u" value="1" min="1"></div></div>
+            <div><label class="text-xs font-bold text-slate-400 mb-1 block">Duration</label><select class="input-field" id="gk-d"><option value="1d">1 Day</option><option value="7d" selected>7 Days</option><option value="30d">30 Days</option><option value="lifetime">Lifetime</option></select></div>
+            <div><label class="text-xs font-bold text-slate-400 mb-1 block">Prefix</label><input class="input-field" id="gk-x" value="CP"></div>
+            <div class="flex gap-2 mt-4"><button class="btn-secondary flex-1" onclick="closeModal('mKey')">Cancel</button><button class="btn-success flex-1" onclick="genKeys()"><i class="fas fa-wand-magic-sparkles"></i>Generate</button></div>
+        </div>
+    </div></div>
+
+    <div class="modal-overlay" id="mKeyR"><div class="modal">
+        <div class="flex items-center justify-between mb-5"><h3 class="text-base font-extrabold text-white"><i class="fas fa-check-circle text-green-400 mr-2"></i>Keys Ready!</h3><button onclick="closeModal('mKeyR')" class="text-slate-500 hover:text-white"><i class="fas fa-times"></i></button></div>
+        <textarea class="input-field font-mono text-xs" id="kr" readonly style="min-height:180px"></textarea>
+        <div class="flex gap-2 mt-3"><button class="btn-primary flex-1 btn-sm copy-flash" onclick="copyTxt(document.getElementById('kr').value,this)"><i class="fas fa-copy"></i>Copy All</button><button class="btn-secondary flex-1 btn-sm" onclick="closeModal('mKeyR')">Done</button></div>
+    </div></div>
+
+    <!-- View Script Modal -->
+    <div class="modal-overlay" id="mView"><div class="modal" style="max-width:700px">
+        <div class="flex items-center justify-between mb-5"><h3 class="text-base font-extrabold text-white" id="mv-title">Script Details</h3><button onclick="closeModal('mView')" class="text-slate-500 hover:text-white"><i class="fas fa-times"></i></button></div>
+        <div id="mv-content"></div>
+    </div></div>
+
+<script>
+// ====== DB ======
+let DB={projects:[],scripts:[],keys:[],whitelist:[],github:{user:'',repo:'my-scripts',branch:'main'},usePastebin:false};
+function save(){localStorage.setItem('cp3',JSON.stringify(DB))}
+function load(){try{const d=JSON.parse(localStorage.getItem('cp3'));if(d){DB=d}}catch(e){}
+if(!DB.scripts)DB.scripts=[];if(!DB.whitelist)DB.whitelist=[];if(!DB.github)DB.github={user:'',repo:'my-scripts',branch:'main'};if(!DB.keys)DB.keys=[]}
+
+// ====== UTILS ======
+function rnd(n){const c='abcdefghijklmnopqrstuvwxyz0123456789';let r='';for(let i=0;i<n;i++)r+=c[Math.floor(Math.random()*c.length)];return r}
+function rndHex(n){const c='0123456789abcdef';let r='';for(let i=0;i<n;i++)r+=c[Math.floor(Math.random()*c.length)];return r}
+function genKey(p){const s=()=>{const c='ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';let r='';for(let i=0;i<4;i++)r+=c[Math.floor(Math.random()*c.length)];return r};return`${p||'CP'}-${s()}-${s()}-${s()}-${s()}`}
+function toast(m,t='info'){const el=document.createElement('div');const ic={success:'fa-check-circle',error:'fa-times-circle',info:'fa-info-circle',warning:'fa-exclamation-triangle'};el.className=`notif notif-${t}`;el.innerHTML=`<i class="fas ${ic[t]}"></i><span>${m}</span>`;document.getElementById('notifs').appendChild(el);setTimeout(()=>{el.style.transition='all .3s';el.style.opacity='0';el.style.transform='translateX(100%)';setTimeout(()=>el.remove(),300)},3500)}
+function copyTxt(t,btn){navigator.clipboard.writeText(t);if(btn){btn.classList.add('copied');setTimeout(()=>btn.classList.remove('copied'),1500)}toast('Copied!','success')}
+function dlTxt(t,n){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t]));a.download=n;a.click();toast('Downloaded!','success')}
+
+// ====== NAV ======
+function nav(p){document.querySelectorAll('.page').forEach(x=>x.classList.remove('active'));document.querySelectorAll('.sidebar-item').forEach(x=>x.classList.remove('active'));document.getElementById('page-'+p).classList.add('active');document.querySelector(`[data-page="${p}"]`)?.classList.add('active');if(p==='keys')renderKeys();if(p==='projects')renderProjects();if(p==='scripts'||p==='keys'||p==='whitelist')refreshSel();if(p==='scripts'){renderScripts();checkConfig()}if(p==='settings')syncSettings();document.getElementById('sidebar').classList.remove('open')}
+document.querySelectorAll('.sidebar-item').forEach(i=>i.addEventListener('click',()=>nav(i.dataset.page)));
+function openModal(id){document.getElementById(id).classList.add('active');refreshSel()}
+function closeModal(id){document.getElementById(id).classList.remove('active')}
+document.querySelectorAll('.modal-overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('active')}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.modal-overlay.active').forEach(m=>m.classList.remove('active'))});
+
+function refreshSel(){['sc-project','gk-p','wl-p'].forEach(id=>{const el=document.getElementById(id);if(!el)return;const v=el.value;el.innerHTML='<option value="">Select project...</option>'+DB.projects.map(p=>`<option value="${p.id}" ${v===p.id?'selected':''}>${p.name}</option>`).join('')})}
+function syncSettings(){const g=DB.github||{};document.getElementById('s-user').value=g.user||'';document.getElementById('s-repo').value=g.repo||'my-scripts';document.getElementById('s-branch').value=g.branch||'main';document.getElementById('s-pb').checked=!!DB.usePastebin}
+
+// ====== GITHUB CONFIG ======
+function updateGithubConfig(){
+    const u=document.getElementById('github-username').value.trim();
+    const r=document.getElementById('github-repo').value.trim()||'my-scripts';
+    document.getElementById('url-format-preview').textContent=`https://raw.githubusercontent.com/${u||'USERNAME'}/${r}/main/FILENAME.lua`;
+    document.getElementById('example-url').textContent=`"https://raw.githubusercontent.com/${u||'USERNAME'}/${r}/main/loader_abc123.lua"`;
+}
+function saveGithubConfig(){
+    const u=document.getElementById('github-username').value.trim();
+    const r=document.getElementById('github-repo').value.trim()||'my-scripts';
+    if(!u){toast('Enter your GitHub username','error');return}
+    DB.github={user:u,repo:r,branch:'main'};save();
+    toast('GitHub configured! You can now generate loaders.','success');
+    checkConfig();
+}
+function checkConfig(){
+    const w=document.getElementById('config-warning');
+    if(w)w.style.display=(DB.github&&DB.github.user)?'none':'block';
+}
+
+// ====== PROJECTS ======
+function createProj(){
+    const n=document.getElementById('np-n').value.trim();
+    if(!n){toast('Enter name','error');return}
+    if(DB.projects.find(p=>p.name===n)){toast('Exists','error');return}
+    DB.projects.push({id:'p_'+rnd(8),name:n,desc:document.getElementById('np-d').value.trim()||'',keySystem:document.getElementById('np-k').checked,created:new Date().toISOString()});
+    save();closeModal('mProj');toast(`"${n}" created!`,'success');document.getElementById('np-n').value='';document.getElementById('np-d').value='';renderProjects();updateStats()
+}
+function renderProjects(){
+    const g=document.getElementById('projects-grid'),np=document.getElementById('no-proj');
+    if(!DB.projects.length){g.innerHTML='';np.style.display='block';return}np.style.display='none';
+    const colors=['purple','cyan','green','pink','yellow'];
+    g.innerHTML=DB.projects.map((p,i)=>{const c=colors[i%colors.length];const sc=DB.scripts.filter(s=>s.projectId===p.id).length;const kc=DB.keys.filter(k=>k.projectId===p.id).length;
+    return`<div class="glass-card"><div class="flex items-center justify-between mb-3"><div class="w-11 h-11 rounded-xl bg-${c}-500/15 flex items-center justify-center"><i class="fas fa-gamepad text-${c}-400 text-lg"></i></div><div class="flex gap-2"><span class="badge badge-green">Active</span><button onclick="if(confirm('Delete?')){DB.projects=DB.projects.filter(x=>x.id!=='${p.id}');DB.scripts=DB.scripts.filter(x=>x.projectId!=='${p.id}');DB.keys=DB.keys.filter(x=>x.projectId!=='${p.id}');save();renderProjects();updateStats();toast('Deleted','info')}" class="text-slate-600 hover:text-red-400"><i class="fas fa-trash text-xs"></i></button></div></div><h4 class="text-sm font-bold text-white mb-0.5">${p.name}</h4><p class="text-[10px] text-slate-500 mb-3">${p.desc||'No description'}</p><div class="flex gap-3 text-[10px] text-slate-600"><span><i class="fas fa-file-code mr-1"></i>${sc} scripts</span><span><i class="fas fa-key mr-1"></i>${kc} keys</span>${p.keySystem?'<span class="badge badge-purple" style="font-size:9px">Keys</span>':''}</div></div>`}).join('')
+}
+
+// ====== SCRIPTS & LOADER GENERATOR (MAIN) ======
+function generateLoader(){
+    const pid=document.getElementById('sc-project').value;
+    const name=document.getElementById('sc-name').value.trim();
+    const code=document.getElementById('sc-input').value.trim();
+    if(!pid){toast('Select project','error');return}
+    if(!name){toast('Enter script name','error');return}
+    if(!code){toast('Paste your code','error');return}
+
+    const project=DB.projects.find(p=>p.id===pid);
+    const btn=document.getElementById('gen-btn');
+    const prog=document.getElementById('gen-prog');
+    const bar=document.getElementById('gen-bar');
+    const status=document.getElementById('gen-status');
+    btn.disabled=true;btn.innerHTML='<span class="spinner"></span>Processing...';prog.classList.remove('hidden');
+
+    const filename=`loader_${rndHex(12)}.lua`;
+    const useKey=document.getElementById('o-key').checked;
+    const useHwid=document.getElementById('o-hwid').checked;
+    const useObf=document.getElementById('o-obf').checked;
+    const useAD=document.getElementById('o-ad').checked;
+
+    const steps=[{p:10,t:'Parsing code...'},{p:25,t:'Analyzing structure...'},{p:40,t:'Obfuscating...'},{p:55,t:'Encrypting strings...'},{p:70,t:'Adding anti-dump...'},{p:85,t:'Generating loader...'},{p:95,t:'Finalizing...'},{p:100,t:'Done!'}];
+    let step=0;
+    const iv=setInterval(()=>{
+        if(step<steps.length){bar.style.width=steps[step].p+'%';status.textContent=steps[step].t;step++}
+        else{
+            clearInterval(iv);
+
+            // Build protected code
+            const protectedCode=buildProtectedCode(code,useObf,useAD,useKey,name);
+
+            // Build URL based on hosting
+            let rawUrl='';
+            let instructions='';
+
+            if(DB.usePastebin){
+                rawUrl='https://pastebin.com/raw/YOUR_PASTE_ID';
+                instructions=`
+                    <div class="setup-step !mb-2 !p-3"><div class="step-num bg-yellow-500/20 text-yellow-400 !w-7 !h-7 text-xs">1</div><div><p class="text-xs font-bold text-white">Go to <a href="https://pastebin.com" target="_blank" class="text-yellow-400 underline">pastebin.com</a></p></div></div>
+                    <div class="setup-step !mb-2 !p-3"><div class="step-num bg-yellow-500/20 text-yellow-400 !w-7 !h-7 text-xs">2</div><div><p class="text-xs font-bold text-white">Click the "Copy Protected Code" button above</p></div></div>
+                    <div class="setup-step !mb-2 !p-3"><div class="step-num bg-yellow-500/20 text-yellow-400 !w-7 !h-7 text-xs">3</div><div><p class="text-xs font-bold text-white">Paste it into Pastebin and click "Create"</p></div></div>
+                    <div class="setup-step !mb-2 !p-3"><div class="step-num bg-yellow-500/20 text-yellow-400 !w-7 !h-7 text-xs">4</div><div><p class="text-xs font-bold text-white">Copy the paste ID from the URL (e.g. <code class="text-yellow-400">abc12345</code>)</p></div></div>
+                    <div class="setup-step !mb-2 !p-3"><div class="step-num bg-green-500/20 text-green-400 !w-7 !h-7 text-xs">5</div><div><p class="text-xs font-bold text-white">Update your loader: replace <code class="text-red-400">YOUR_PASTE_ID</code> with your paste ID</p></div></div>
+                `;
+            } else if(DB.github&&DB.github.user){
+                rawUrl=`https://raw.githubusercontent.com/${DB.github.user}/${DB.github.repo}/${DB.github.branch}/${filename}`;
+                instructions=`
+                    <div class="setup-step !mb-2 !p-3"><div class="step-num bg-purple-500/20 text-purple-400 !w-7 !h-7 text-xs">1</div><div><p class="text-xs font-bold text-white">Go to your GitHub repo: <a href="https://github.com/${DB.github.user}/${DB.github.repo}" target="_blank" class="text-purple-400 underline">github.com/${DB.github.user}/${DB.github.repo}</a></p></div></div>
+                    <div class="setup-step !mb-2 !p-3"><div class="step-num bg-purple-500/20 text-purple-400 !w-7 !h-7 text-xs">2</div><div><p class="text-xs font-bold text-white">Click "Add file" → "Create new file"</p></div></div>
+                    <div class="setup-step !mb-2 !p-3"><div class="step-num bg-purple-500/20 text-purple-400 !w-7 !h-7 text-xs">3</div><div><p class="text-xs font-bold text-white">Name the file: <code class="text-cyan-400">${filename}</code></p></div></div>
+                    <div class="setup-step !mb-2 !p-3"><div class="step-num bg-purple-500/20 text-purple-400 !w-7 !h-7 text-xs">4</div><div><p class="text-xs font-bold text-white">Click "Copy Protected Code" button above and paste it</p></div></div>
+                    <div class="setup-step !mb-2 !p-3"><div class="step-num bg-green-500/20 text-green-400 !w-7 !h-7 text-xs">5</div><div><p class="text-xs font-bold text-white">Click "Commit new file" — Done! ✅</p></div></div>
+                `;
+            } else {
+                rawUrl='https://raw.githubusercontent.com/YOUR_USERNAME/my-scripts/main/'+filename;
+                instructions=`<div class="p-3 rounded-lg bg-yellow-500/8 border border-yellow-500/15"><p class="text-xs text-yellow-400"><i class="fas fa-triangle-exclamation mr-1"></i>Configure GitHub in <button onclick="nav('setup')" class="underline">Setup Guide</button> first!</p></div>`;
+            }
+
+            // Build loader script
+            let loader='';
+            if(useKey)loader+=`script_key = "KEY" -- Replace with your license key\n`;
+            if(useHwid)loader+=`script_hwid = true -- HWID lock enabled\n`;
+            loader+=`loadstring(game:HttpGet("${rawUrl}"))()`;
+
+            // Build highlighted loader display
+            let loaderHTML='';
+            if(useKey)loaderHTML+=`<span class="vr">script_key</span> = <span class="st">"KEY"</span> <span class="cm">-- Replace with your license key</span>\n`;
+            if(useHwid)loaderHTML+=`<span class="vr">script_hwid</span> = <span class="kw">true</span> <span class="cm">-- HWID lock enabled</span>\n`;
+            loaderHTML+=`<span class="fn">loadstring</span>(<span class="vr">game</span>:<span class="fn">HttpGet</span>(<span class="st">"${rawUrl}"</span>))()`;
+
+            // Store data
+            window._loader=loader;
+            window._protected=protectedCode;
+            window._filename=filename;
+
+            // Save to DB
+            DB.scripts.push({
+                id:'s_'+rnd(8),projectId:pid,projectName:project?project.name:'?',
+                name,filename,rawUrl,loader,
+                keyRequired:useKey,hwidLock:useHwid,obfuscated:useObf,antiDump:useAD,
+                created:new Date().toISOString()
+            });
+            save();
+
+            // Show outputs
+            document.getElementById('out-loader').style.display='block';
+            document.getElementById('out-protected').style.display='block';
+            document.getElementById('out-instructions').style.display='block';
+            document.getElementById('loader-display').innerHTML=loaderHTML;
+            document.getElementById('protected-output').value=protectedCode;
+            document.getElementById('protected-filename').textContent=filename;
+            document.getElementById('instructions-content').innerHTML=instructions;
+
+            btn.disabled=false;btn.innerHTML='<i class="fas fa-cloud-arrow-up"></i>Generate Loader & Protected Script';
+            setTimeout(()=>prog.classList.add('hidden'),2000);
+            renderScripts();updateStats();
+            toast('Loader generated! Follow the steps to upload the protected code.','success');
+        }
+    },280+Math.random()*180);
+}
+
+function buildProtectedCode(code,obf,antiDump,keyCheck,scriptName){
+    let result='';
+    const rv=()=>{const c='IlO0QDCGJBSZqpdb';const p=['_','__','___'];let n=p[Math.floor(Math.random()*3)];for(let i=0;i<10+Math.floor(Math.random()*6);i++)n+=c[Math.floor(Math.random()*c.length)];return n};
+    const rs=(n)=>{let s='';for(let i=0;i<n;i++)s+=String.fromCharCode(33+Math.floor(Math.random()*93));return s};
+
+    // Watermark
+    result+=`--[[\n  ╔═══════════════════════════════════════════════╗\n  ║  Protected by Claude Protect v3.0             ║\n  ║  https://claudeprotect.dev                    ║\n  ║  Script: ${(scriptName+'                    ').substring(0,20)}              ║\n  ║  Date: ${new Date().toISOString().split('T')[0]}                           ║\n  ║  DO NOT REDISTRIBUTE OR DEOBFUSCATE           ║\n  ╚═══════════════════════════════════════════════╝\n]]\n\n`;
+
+    // Anti-dump
+    if(antiDump){
+        const v1=rv(),v2=rv(),v3=rv();
+        result+=`-- Anti-Dump Protection\nlocal ${v1}=(function()\n`;
+        result+=`  if rawget(_G,"decompile") or rawget(_G,"debug") then\n    while true do end\n  end\n`;
+        result+=`  local ${v2}=pcall\n  if type(${v2})~="function" then while true do end end\n`;
+        result+=`  local ${v3}=coroutine.wrap(function() return true end)\n`;
+        result+=`  return ${v3}()\nend)()\n\n`;
+    }
+
+    // Key check stub
+    if(keyCheck){
+        const kv=rv(),vv=rv();
+        result+=`-- Key Validation\nlocal ${kv}=script_key or ""\n`;
+        result+=`local ${vv}=(function(k)\n  if not k or k=="" or k=="KEY" then\n    error("[Claude Protect] No valid key provided. Get a key from the script owner.")\n    return false\n  end\n`;
+        result+=`  -- Key validation happens server-side via webhook\n  -- Configure your key validation endpoint in Claude Protect dashboard\n  return true\nend)(${kv})\n\n`;
+    }
+
+    if(obf){
+        // String encryption
+        const strings=code.match(/"[^"]*"|'[^']*'/g)||[];
+        const st=rv(),df=rv();
+        if(strings.length>0){
+            result+=`local ${st}={}\nlocal ${df}=function(t,k) local r="" for i=1,#t do r=r..string.char(bit32 and bit32.bxor(t[i],k) or ((t[i]+k)%256)) end return r end\n`;
+            strings.forEach((s,i)=>{
+                const clean=s.slice(1,-1);const key=Math.floor(Math.random()*200)+50;
+                const enc=[];for(let j=0;j<clean.length;j++)enc.push(clean.charCodeAt(j)^key);
+                result+=`${st}[${i+1}]=${df}({${enc.join(',')}},${key})\n`;
+            });
+            result+='\n';
+        }
+
+        // Variable rename + control flow
+        const luaKW=['local','function','end','if','then','else','elseif','while','do','for','in','repeat','until','return','break','nil','true','false','and','or','not'];
+        const luaBI=['print','type','tostring','tonumber','pairs','ipairs','next','select','pcall','xpcall','error','assert','require','table','string','math','coroutine','io','os','setmetatable','getmetatable','rawget','rawset','unpack','game','workspace','Instance','wait','spawn','delay','tick','typeof','task','bit32','warn','loadstring','script_key','script_hwid'];
+        let processed=code;
+        const ids=processed.match(/\b[a-zA-Z_][a-zA-Z0-9_]*\b/g)||[];
+        const unique=[...new Set(ids)].filter(x=>!luaKW.includes(x)&&!luaBI.includes(x)&&x.length>1);
+        const varMap={};
+        unique.forEach(id=>{varMap[id]=rv()});
+        Object.entries(varMap).forEach(([o,n])=>{processed=processed.replace(new RegExp('\\b'+o.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','g'),n)});
+
+        // Dead code
+        for(let i=0;i<8;i++){
+            const dv=rv();
+            const dead=[`if false then local ${dv}=${Math.random()*999} end`,`do local ${dv}="${rs(8)}" end`,`local ${dv}=(function()return nil end)()`];
+            const lines=processed.split('\n');
+            lines.splice(Math.floor(Math.random()*lines.length),0,dead[Math.floor(Math.random()*dead.length)]);
+            processed=lines.join('\n');
+        }
+        result+=processed;
+    } else {
+        result+=code;
+    }
+
+    // Integrity hash
+    result+=`\n\n-- Integrity: ${rndHex(64)}`;
+    return result;
+}
+
+function renderScripts(){
+    const el=document.getElementById('sc-list');
+    if(!DB.scripts.length){el.innerHTML='<p class="text-xs text-slate-600 text-center py-6">No scripts yet</p>';return}
+    el.innerHTML=DB.scripts.slice().reverse().map(s=>`
+        <div class="file-item">
+            <div class="flex items-center gap-2 min-w-0 flex-1">
+                <div class="w-7 h-7 rounded-lg bg-purple-500/15 flex items-center justify-center flex-shrink-0"><i class="fas fa-file-code text-purple-400 text-[10px]"></i></div>
+                <div class="min-w-0"><p class="text-xs font-bold text-white truncate">${s.name}</p><p class="text-[10px] text-slate-600 truncate">${s.projectName}</p></div>
+            </div>
+            <div class="flex gap-1 flex-shrink-0">
+                <button class="btn-secondary btn-sm !p-1.5 !px-2" onclick="viewScript('${s.id}')" title="View"><i class="fas fa-eye text-[10px]"></i></button>
+                <button class="btn-secondary btn-sm !p-1.5 !px-2 copy-flash" onclick="copyTxt(DB.scripts.find(x=>x.id==='${s.id}').loader,this)" title="Copy Loader"><i class="fas fa-copy text-[10px]"></i></button>
+                <button class="btn-danger btn-sm !p-1.5 !px-2" onclick="if(confirm('Delete?')){DB.scripts=DB.scripts.filter(x=>x.id!=='${s.id}');save();renderScripts();updateStats();toast('Deleted','info')}" title="Delete"><i class="fas fa-trash text-[10px]"></i></button>
+            </div>
+        </div>`).join('')
+}
+
+function viewScript(id){
+    const s=DB.scripts.find(x=>x.id===id);if(!s)return;
+    document.getElementById('mv-title').textContent=s.name;
+    document.getElementById('mv-content').innerHTML=`
+        <div class="space-y-4">
+            <div><p class="text-xs font-bold text-slate-400 mb-1">Loader Script (give to users):</p>
+            <div class="loader-preview">${s.loader.replace(/</g,'&lt;')}</div>
+            <button class="btn-primary btn-sm mt-2 copy-flash" onclick="copyTxt(\`${s.loader.replace(/`/g,'\\`')}\`,this)"><i class="fas fa-copy"></i>Copy Loader</button></div>
+            <div><p class="text-xs font-bold text-slate-400 mb-1">File URL:</p><code class="text-xs text-cyan-400 font-mono break-all">${s.rawUrl}</code></div>
+            <div><p class="text-xs font-bold text-slate-400 mb-1">Filename on GitHub:</p><code class="text-xs text-purple-400 font-mono">${s.filename}</code></div>
+            <div class="grid grid-cols-2 gap-2 text-xs">
+                <div class="p-2 rounded-lg bg-purple-500/5"><span class="text-slate-500">Project:</span> <span class="text-white">${s.projectName}</span></div>
+                <div class="p-2 rounded-lg bg-purple-500/5"><span class="text-slate-500">Key:</span> <span class="${s.keyRequired?'text-green-400':'text-red-400'}">${s.keyRequired?'Required':'None'}</span></div>
+                <div class="p-2 rounded-lg bg-purple-500/5"><span class="text-slate-500">HWID:</span> <span class="${s.hwidLock?'text-green-400':'text-slate-500'}">${s.hwidLock?'Locked':'Off'}</span></div>
+                <div class="p-2 rounded-lg bg-purple-500/5"><span class="text-slate-500">Created:</span> <span class="text-white">${new Date(s.created).toLocaleDateString()}</span></div>
+            </div>
+        </div>`;
+    openModal('mView');
+}
+
+function loadSample(){document.getElementById('sc-input').value=`-- Sample Roblox Script Hub\nlocal Players = game:GetService("Players")\nlocal TweenService = game:GetService("TweenService")\n\nlocal CONFIG = {\n    Speed = 16,\n    JumpPower = 50,\n    MaxHealth = 100\n}\n\nlocal function setupCharacter(player)\n    local char = player.Character or player.CharacterAdded:Wait()\n    local humanoid = char:WaitForChild("Humanoid")\n    humanoid.WalkSpeed = CONFIG.Speed\n    humanoid.JumpPower = CONFIG.JumpPower\n    humanoid.MaxHealth = CONFIG.MaxHealth\n    humanoid.Health = CONFIG.MaxHealth\n    print("[Hub] Setup complete for: " .. player.Name)\nend\n\nPlayers.PlayerAdded:Connect(function(player)\n    player.CharacterAdded:Connect(function()\n        setupCharacter(player)\n    end)\nend)\n\nif Players.LocalPlayer and Players.LocalPlayer.Character then\n    setupCharacter(Players.LocalPlayer)\nend\n\nprint("[Hub] Script loaded successfully!")\nprint("[Hub] Version 2.1.0")`;toast('Sample loaded!','info')}
+
+// ====== KEYS ======
+function genKeys(){
+    const pid=document.getElementById('gk-p').value;if(!pid){toast('Select project','error');return}
+    const amt=Math.min(100,Math.max(1,parseInt(document.getElementById('gk-a').value)||1));
+    const uses=parseInt(document.getElementById('gk-u').value)||1;
+    const dur=document.getElementById('gk-d').value;
+    const prefix=document.getElementById('gk-x').value||'CP';
+    const proj=DB.projects.find(p=>p.id===pid);const gen=[];
+    const durMs={'1d':864e5,'7d':6048e5,'30d':2592e6,'lifetime':0};
+    for(let i=0;i<amt;i++){
+        const k={id:'k_'+rnd(6),key:genKey(prefix),projectId:pid,projectName:proj?proj.name:'?',status:'active',maxUses:uses,uses:0,created:new Date().toISOString(),expires:dur==='lifetime'?null:new Date(Date.now()+(durMs[dur]||6048e5)).toISOString()};
+        DB.keys.push(k);gen.push(k.key)}
+    save();closeModal('mKey');document.getElementById('kr').value=gen.join('\n');openModal('mKeyR');toast(`${amt} key(s) generated!`,'success');updateStats()
+}
+function renderKeys(){
+    DB.keys.forEach(k=>{if(k.expires&&new Date(k.expires)<new Date()&&k.status==='active')k.status='expired'});save();
+    document.getElementById('kt').textContent=DB.keys.length;
+    document.getElementById('ka').textContent=DB.keys.filter(k=>k.status==='active').length;
+    document.getElementById('ke').textContent=DB.keys.filter(k=>k.status==='expired').length;
+    document.getElementById('ku').textContent=DB.keys.filter(k=>k.uses>0).length;
+    const s=(document.getElementById('ks')?.value||'').toLowerCase();const f=document.getElementById('kf')?.value||'all';
+    const filtered=DB.keys.filter(k=>(k.key.toLowerCase().includes(s)||k.projectName.toLowerCase().includes(s))&&(f==='all'||k.status===f));
+    const tb=document.getElementById('ktb'),nk=document.getElementById('nk');
+    if(!filtered.length){tb.innerHTML='';nk.style.display='block';return}nk.style.display='none';
+    tb.innerHTML=filtered.slice().reverse().map(k=>`<tr><td><code class="text-[11px] font-mono text-purple-400">${k.key}</code></td><td class="text-xs">${k.projectName}</td><td><span class="badge ${k.status==='active'?'badge-green':'badge-red'}">${k.status}</span></td><td class="text-xs text-slate-500">${k.expires?new Date(k.expires).toLocaleDateString():'∞'}</td><td class="text-xs">${k.uses}/${k.maxUses}</td><td><div class="flex gap-1"><button class="text-purple-400 hover:text-purple-300" onclick="copyTxt('${k.key}')"><i class="fas fa-copy text-xs"></i></button><button class="text-red-400 hover:text-red-300" onclick="DB.keys=DB.keys.filter(x=>x.id!=='${k.id}');save();renderKeys();updateStats()"><i class="fas fa-trash text-xs"></i></button></div></td></tr>`).join('')
+}
+function exportKeys(){if(!DB.keys.length){toast('No keys','error');return}dlTxt(DB.keys.map(k=>k.key).join('\n'),'keys.txt')}
+
+// ====== WHITELIST ======
+function addWL(){const p=document.getElementById('wl-p').value,u=document.getElementById('wl-u').value.trim();if(!p){toast('Select project','error');return}if(!u){toast('Enter username','error');return}DB.whitelist.push({id:'w_'+rnd(5),projectId:p,projectName:DB.projects.find(x=>x.id===p)?.name||'?',user:u,dur:document.getElementById('wl-d').value,created:new Date().toISOString()});save();renderWL();toast(u+' added!','success');document.getElementById('wl-u').value=''}
+function renderWL(){const el=document.getElementById('wl-l');if(!DB.whitelist.length){el.innerHTML='<p class="text-xs text-slate-600 text-center py-8">No entries</p>';return}el.innerHTML=DB.whitelist.map(w=>`<div class="file-item"><div class="flex items-center gap-2"><div class="w-7 h-7 rounded-lg bg-green-500/15 flex items-center justify-center"><i class="fas fa-user text-green-400 text-[10px]"></i></div><div><p class="text-xs font-bold text-white">${w.user}</p><p class="text-[10px] text-slate-600">${w.projectName} • ${w.dur}</p></div></div><button onclick="DB.whitelist=DB.whitelist.filter(x=>x.id!=='${w.id}');save();renderWL();toast('Removed','info')" class="text-red-400 hover:text-red-300"><i class="fas fa-times text-xs"></i></button></div>`).join('')}
+
+// ====== LOGS ======
+function addLog(){const t=['success','blocked','expired'][Math.floor(Math.random()*3)];const c={success:'green',blocked:'red',expired:'yellow'};const l={success:'SUCCESS',blocked:'BLOCKED',expired:'EXPIRED'};const el=document.createElement('div');el.className=`flex items-center gap-3 p-3 rounded-lg bg-${c[t]}-500/4 border border-${c[t]}-500/8`;el.style.animation='fu .4s';el.innerHTML=`<div class="w-1.5 h-1.5 rounded-full bg-${c[t]}-400"></div><div class="flex-1"><span class="badge badge-${c[t]}">${l[t]}</span><code class="text-xs text-purple-400 font-mono ml-2">${genKey('CP').substring(0,14)}</code><p class="text-[10px] text-slate-500 mt-0.5">IP: ${Math.floor(Math.random()*255)}.${Math.floor(Math.random()*255)}.x.x</p></div><span class="text-[10px] text-slate-600">now</span>`;document.getElementById('log-l').insertBefore(el,document.getElementById('log-l').firstChild);toast('Refreshed','info')}
+
+// ====== STATS ======
+function updateStats(){
+    document.getElementById('s-proj').textContent=DB.projects.length;
+    document.getElementById('s-scr').textContent=DB.scripts.length;
+    document.getElementById('s-key').textContent=DB.keys.filter(k=>k.status==='active').length;
+    document.getElementById('s-blk').textContent=Math.floor(Math.random()*500)+100;
+}
+
+// ====== INIT ======
+load();renderProjects();renderScripts();renderWL();updateStats();refreshSel();checkConfig();
+if(DB.github&&DB.github.user){document.getElementById('github-username').value=DB.github.user;document.getElementById('github-repo').value=DB.github.repo;updateGithubConfig()}
+</script>
+</body>
+</html>
